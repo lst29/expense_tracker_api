@@ -1,21 +1,25 @@
 from fastapi import FastAPI
 from .models import ExpenseCreate, Expense
+from .db import init_db, get_db
 
 app = FastAPI(title="Expense Tracker API", version="0.1.0")
-
-fake_db: list[Expense] = []
-next_id = 1
+init_db()
 
 @app.post("/expenses", response_model=Expense)
 def create_expense(item: ExpenseCreate):
-    global next_id
-    data = item.model_dump()
-    new_expense = Expense(id=next_id, **data)
-    
-    fake_db.append(new_expense)
-    next_id += 1
-    return new_expense
+    con = get_db()
+    cur = con.cursor()
+    cur.execute("INSERT INTO expenses (amount, description) VALUES (?, ?)", (item.amount, item.description))
+    con.commit()
+    new_id = cur.lastrowid
+    con.close()
+    return Expense(id=new_id, amount=item.amount, description=item.description)
 
 @app.get("/expenses", response_model=list[Expense])
 def get_expenses():
-    return fake_db
+    con = get_db()
+    cur = con.cursor()
+    cur.execute("SELECT id, amount, description FROM expenses")
+    rows = cur.fetchall()
+    con.close()
+    return [dict(row) for row in rows]
