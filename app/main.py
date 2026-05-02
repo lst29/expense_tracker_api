@@ -9,17 +9,18 @@ init_db()
 def create_expense(item: ExpenseCreate):
     con = get_db()
     cur = con.cursor()
-    cur.execute("INSERT INTO expenses (amount, description) VALUES (?, ?)", (item.amount, item.description))
+    cur.execute("INSERT INTO expenses (amount, description, created_at) VALUES (?, ?, ?)",
+                (item.amount, item.description, item.created_at))
     con.commit()
     new_id = cur.lastrowid
     con.close()
-    return Expense(id=new_id, amount=item.amount, description=item.description)
+    return Expense(id=new_id, amount=item.amount, description=item.description, created_at=item.created_at)
 
 @app.get("/expenses", response_model=list[Expense])
 def get_expenses():
     con = get_db()
     cur = con.cursor()
-    cur.execute("SELECT id, amount, description FROM expenses")
+    cur.execute("SELECT id, amount, description, created_at FROM expenses")
     rows = cur.fetchall()
     con.close()
     return [dict(row) for row in rows]
